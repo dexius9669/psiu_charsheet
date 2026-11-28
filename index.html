@@ -273,6 +273,15 @@
 
   .traits-list .equip-line span{ font-family: var(--font-head); font-size:.85rem; }
 
+  .mount-options{ display:flex; flex-wrap:wrap; gap:.35rem 1rem; margin:0 0 .85rem; }
+  .mount-options .check-line{ margin:0; }
+  .mount-card{ margin-top:1rem; }
+  .mount-card .equip-line[hidden]{ display:none; }
+  .mount-title{
+    font-family:var(--font-head); color:var(--wutc-green); font-size:1.1rem;
+    margin:0 0 .25rem; break-after:avoid;
+  }
+
   .magic-table{ width:100%; table-layout:fixed; border-collapse:collapse; }
   .magic-table th{ text-align:left; font-size:.85rem; font-weight:normal; overflow-wrap:anywhere; }
   .magic-table th:first-child{ width:36%; }
@@ -322,6 +331,8 @@
   @media print{
     button.role-toggle{ color:#164; }
     .role-toggle::before{ display:none; }
+    #mountsSection:not(:has(.mount-card:not([hidden]))){ display:none; }
+    .mount-title{ color:#164; }
     body{ background: #fff; color:#111; padding:0; }
     .sheet{ max-width:100%; background:#fff; box-shadow:none; padding:0; }
     .no-print{ display:none !important; }
@@ -565,6 +576,28 @@
     </div>
   </div>
 
+  <!-- ВЬЮЧНЫЕ И ЕЗДОВЫЕ ЖИВОТНЫЕ -->
+  <div class="section" id="mountsSection">
+    <button type="button" class="section-title role-toggle" aria-expanded="false" aria-controls="mounts">Вьючные и ездовые животные</button>
+    <div id="mounts">
+      <p class="hint">С всадником лимит уменьшается на модификаторы доспеха и щита из листа. Одежда, седло и узда уже учтены. Доспех и щит, взятые как груз, занимают столько слотов, сколько дают защиты. Каждые 250 монет занимают один слот.</p>
+      <div class="mount-options no-print" role="group" aria-label="Выбор животных"></div>
+      <div id="mountCards"></div>
+      <template id="mountCardTemplate">
+        <section class="mount-card" hidden>
+          <h3 class="mount-title"></h3>
+          <label class="check-line no-print"><input type="checkbox" class="mount-rider"> С всадником</label>
+          <label class="check-line">Монеты (всего) <input type="number" class="mount-coins" min="0" step="1" placeholder="0"></label>
+          <div class="status-line mount-capacity"></div>
+          <div class="status-line mount-status" role="status"></div>
+          <div class="equip-list mount-equip"></div>
+          <div class="equip-subhead">Дополнительно</div>
+          <div class="equip-list mount-extra"></div>
+        </section>
+      </template>
+    </div>
+  </div>
+
   <!-- ЧЕРТЫ -->
   <div class="section">
     <div class="section-title">Черты и развитие</div>
@@ -642,6 +675,11 @@
   };
   const BASE_CAPACITY = 14;
   const TRAIT_LINES = 4;
+  const MOUNT_TYPES = [
+    { key: 'pony', label: 'Мул / пони', pack: 18, ridden: 8 },
+    { key: 'draft', label: 'Лошадь (тягловая)', pack: 24, ridden: 14 },
+    { key: 'warhorse', label: 'Конь (боевой)', pack: 20, ridden: 10 }
+  ];
   let renderedCapacity = null;
   let equipOverflow = {};
 
@@ -766,6 +804,78 @@
     return Math.max(0, BASE_CAPACITY - modifierValue('armorPhys') - modifierValue('shieldPhys'));
   }
 
+  function buildMounts(){
+    const template = document.getElementById('mountCardTemplate');
+    const options = document.querySelector('.mount-options');
+    const cards = document.getElementById('mountCards');
+    return MOUNT_TYPES.map(function(type){
+      const prefix = 'mount_' + type.key + '_';
+      const option = document.createElement('label');
+      option.className = 'check-line';
+      const enabled = document.createElement('input');
+      enabled.type = 'checkbox';
+      enabled.name = prefix + 'enabled';
+      option.append(enabled, type.label);
+      options.append(option);
+
+      const card = template.content.firstElementChild.cloneNode(true);
+      const title = card.querySelector('.mount-title');
+      title.textContent = type.label;
+      title.id = prefix + 'title';
+      card.setAttribute('aria-labelledby', title.id);
+      const rider = card.querySelector('.mount-rider');
+      rider.name = prefix + 'rider';
+      const coins = card.querySelector('.mount-coins');
+      coins.id = coins.name = prefix + 'coins';
+      const equip = card.querySelector('.mount-equip');
+      equip.id = prefix + 'equip';
+      const extra = card.querySelector('.mount-extra');
+      cards.append(card);
+
+      buildLines(equip.id, type.pack * 2, '', prefix + 'slot_');
+      const slots = Array.from(equip.querySelectorAll('input'));
+      slots.forEach(function(input, i){
+        input.setAttribute('aria-label', type.label + ', слот ' + (i + 1));
+      });
+      return { type, enabled, card, rider, coins, equip, extra, slots, capacity: null,
+        capacityEl: card.querySelector('.mount-capacity'), status: card.querySelector('.mount-status') };
+    });
+  }
+
+  function updateMountLoads(mounts){
+    const riderGear = modifierValue('armorPhys') + modifierValue('shieldPhys');
+    for(const mount of mounts){
+      mount.card.hidden = !mount.enabled.checked;
+      if(mount.card.hidden){
+        mount.capacity = null;
+        continue;
+      }
+
+      const capacity = mount.rider.checked ? mount.type.ridden - riderGear : mount.type.pack;
+      const filled = mount.slots.map(input => input.value.trim().length > 0);
+
+      if(mount.capacity !== capacity){
+        // Меняем сетку при смене лимита, сохраняя номера записей и видимость занятого груза.
+        const shown = Math.max(capacity * 2, filled.lastIndexOf(true) + 1);
+        const rows = mount.slots.map(input => input.parentElement);
+        mount.equip.replaceChildren(...rows.slice(0, capacity));
+        mount.extra.replaceChildren(...rows.slice(capacity));
+        mount.equip.style.setProperty('--equip-rows', Math.ceil(capacity / 2));
+        mount.extra.style.setProperty('--equip-rows', Math.ceil((shown - capacity) / 2));
+        rows.forEach(function(row, index){ row.hidden = index >= shown; });
+        mount.capacity = capacity;
+      }
+
+      mount.capacityEl.textContent = mount.rider.checked
+        ? 'Лимит с всадником: ' + capacity + ' (' + mount.type.ridden + ' − доспех и щит ' + riderGear + ')'
+        : 'Лимит без всадника: ' + capacity;
+      const coinItems = Math.floor(coinCount(mount.coins.id) / 250);
+      const total = filled.filter(Boolean).length + coinItems;
+      const notes = coinItems ? ' (монеты: ' + coinItems + ')' : '';
+      updateLoadStatus(mount.status, total, capacity, notes);
+    }
+  }
+
   function renderEquip(capacity, values){
     const total = capacity * 2;
     if(!values){
@@ -832,10 +942,14 @@
       : 'Доступно: ' + capacity + ' предметов';
 
     const statusEl = document.getElementById('loadStatus');
-    statusEl.classList.remove('warn');
     const notes = (coinItems ? ' (монеты: ' + coinItems + ')' : '') +
       (overflowCount ? ' · вне листа: ' + overflowCount : '');
 
+    updateLoadStatus(statusEl, total, capacity, notes);
+  }
+
+  function updateLoadStatus(statusEl, total, capacity, notes){
+    statusEl.classList.remove('warn');
     if(capacity > 0 && total >= capacity * 2){
       statusEl.textContent = 'Перегрузка: занято ' + total + ' из ' + capacity + notes + ' — изнурён при любом длительном движении';
       statusEl.classList.add('warn');
@@ -964,6 +1078,7 @@
     const weaponBody = document.querySelector('#weaponTable tbody');
 
     buildLines('traitsList', TRAIT_LINES, '', 'trait');
+    const mounts = buildMounts();
     buildWoundPips();
     setExhMax(exhMax.value);
 
@@ -982,6 +1097,7 @@
     if(saved) applyState(saved);
     else renderEquip(currentCapacity());
     updateLoad();
+    updateMountLoads(mounts);
 
     // «Свойство» в оружии: textarea сам подстраивает высоту под текст,
     // чтобы длинная строка переносилась, а не уезжала влево.
@@ -1029,6 +1145,7 @@
         else setExhaustion(event.target.value);
       }
       updateLoad();
+      updateMountLoads(mounts);
       saveState();
     }
     sheet.addEventListener('input', updateSheet);
@@ -1055,6 +1172,7 @@
       equipOverflow = {};
       buildWoundPips();
       updateLoad();
+      updateMountLoads(mounts);
       saveState();
     });
   }
