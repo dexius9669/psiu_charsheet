@@ -273,6 +273,11 @@
 
   .traits-list .equip-line span{ font-family: var(--font-head); font-size:.85rem; }
 
+  /* ---------- строки Черерт ---------- */
+  .trait-row{ margin-bottom:.3rem; }
+  .trait-row > .field-label{ flex:0 0 auto; min-width:8.5rem; margin:0; }
+  .trait-row .field{ flex:0 0 auto; min-width:0; }
+
   .mount-options{ display:flex; flex-wrap:wrap; gap:.35rem 1rem; margin:0 0 .85rem; }
   .mount-options .check-line{ margin:0; }
   .mount-card{ margin-top:1rem; }
@@ -419,6 +424,49 @@
     </div>
   </div>
 
+  <!-- ЧЕРТЫ -->
+  <div class="section">
+    <div class="section-title">Черты</div>
+    <p class="hint">Значение каждой Черты — бросок 2к6: 2 — крайне низкое · 3–4 — низкое · 5–9 — обычное · 10–11 — высокое · 12 — выдающееся. Естественный предел — 12; возраст и тренировки меняют текущее значение, особые эффекты могут выйти за предел.</p>
+    <div class="panel">
+      <div class="inline-row trait-row">
+        <label class="field-label">Сила</label>
+        <div class="field"><label class="field-label">Значение</label><input type="number" name="str_value" min="2" max="12" step="1" placeholder="2к6"></div>
+        <div class="field"><label class="field-label">Текущее</label><input type="number" name="str_current" min="2" step="1" placeholder="с учётом потери"></div>
+      </div>
+      <div class="inline-row trait-row">
+        <label class="field-label">Ловкость</label>
+        <div class="field"><label class="field-label">Значение</label><input type="number" name="agi_value" min="2" max="12" step="1" placeholder="2к6"></div>
+        <div class="field"><label class="field-label">Текущее</label><input type="number" name="agi_current" min="2" step="1" placeholder="с учётом потери"></div>
+      </div>
+      <div class="inline-row trait-row">
+        <label class="field-label">Здоровье</label>
+        <div class="field"><label class="field-label">Значение</label><input type="number" name="health_value" min="2" max="12" step="1" placeholder="2к6"></div>
+        <div class="field"><label class="field-label">Текущее</label><input type="number" name="health_current" min="2" step="1" placeholder="с учётом потери"></div>
+      </div>
+      <div class="inline-row trait-row">
+        <label class="field-label">Ум</label>
+        <div class="field"><label class="field-label">Значение</label><input type="number" name="mind_value" min="2" max="12" step="1" placeholder="2к6"></div>
+        <div class="field"><label class="field-label">Текущее</label><input type="number" name="mind_current" min="2" step="1" placeholder="с учётом потери"></div>
+      </div>
+      <div class="inline-row trait-row">
+        <label class="field-label">Проницательность</label>
+        <div class="field"><label class="field-label">Значение</label><input type="number" name="insight_value" min="2" max="12" step="1" placeholder="2к6"></div>
+        <div class="field"><label class="field-label">Текущее</label><input type="number" name="insight_current" min="2" step="1" placeholder="с учётом потери"></div>
+      </div>
+      <div class="inline-row trait-row">
+        <label class="field-label">Храбрость</label>
+        <div class="field"><label class="field-label">Значение</label><input type="number" name="courage_value" min="2" max="12" step="1" placeholder="2к6"></div>
+        <div class="field"><label class="field-label">Текущее</label><input type="number" name="courage_current" min="2" step="1" placeholder="с учётом потери"></div>
+      </div>
+      <div class="inline-row trait-row">
+        <label class="field-label">Внешность</label>
+        <div class="field"><label class="field-label">Значение</label><input type="number" name="looks_value" min="2" max="12" step="1" placeholder="2к6"></div>
+        <div class="field"><label class="field-label">Текущее</label><input type="number" name="looks_current" min="2" step="1" placeholder="с учётом потери"></div>
+      </div>
+    </div>
+  </div>
+
   <div class="section">
     <div class="section-title">Языки</div>
     <p class="hint">Общий. Заклинатель также знает Магический.</p>
@@ -438,12 +486,13 @@
           <span>Получено ран</span>
           <div class="pip-row" id="woundPips"></div>
         </div>
-        <div class="field"><label class="field-label" for="woundMax">Максимум ран</label><input id="woundMax" name="woundMax" type="number" min="1" max="3" value="3"></div>
-        <div class="field"><label for="tier" class="field-label">Телосложение</label>
+        <div class="field"><label class="field-label" for="woundMax">Максимум ран</label><input id="woundMax" name="woundMax" type="number" min="2" max="5" value="3"></div>
+        <div class="field"><label for="tier" class="field-label">Категория Силы</label>
           <select name="tier" id="tier"><option value="" selected>Выберите</option><option value="Слабый">Слабый</option><option value="Средний">Средний</option><option value="Сильный">Сильный</option></select>
         </div>
+        <p class="hint" style="margin:2px 0 0;">Сила 2–4 — Слабый · 5–9 — Средний · 10 и больше — Сильный. Слабый носит только лёгкое снаряжение, Средний — лёгкое и среднее, Сильный — любое; при превышении ограничения −1 к броску атаки.</p>
         <div class="status-line" id="woundStatus">Здоров</div>
-        <p class="hint" style="margin:2px 0 0;">Заклинатели обычно «слабые», Служители — «средние». Урон жизненной силе навсегда снижает максимум ран.</p>
+        <p class="hint" style="margin:2px 0 0;">Предел ранений = ceil((6×Сила + 4×Здоровье + 3×Ловкость) / 36), при создании не меньше двух. После создания предел не меняется; один раз можно повысить его с 2 до 3, если сумма тех же Черерт ≥ 73.</p>
       </div>
     </div>
     <div>
@@ -718,7 +767,7 @@
 
   function buildWoundPips(){
     const field = document.getElementById('woundMax');
-    field.value = clampRange(field.value, DEFAULTS.woundMax, 1, DEFAULTS.woundMax);
+    field.value = clampRange(field.value, DEFAULTS.woundMax, 2, 5);
     buildPips('woundPips', Number(field.value), 'wound', updateWoundStatus);
   }
 
@@ -754,7 +803,7 @@
     statusEl.classList.remove('warn');
     if(total === 0){ statusEl.textContent=''; return; }
     if(remaining <= 0){ statusEl.textContent = 'Смерть или без сознания (по договорённости)'; statusEl.classList.add('warn'); }
-    else if(filled === 2){ statusEl.textContent = 'Ослаблен: −2 ко всем броскам, действует последним'; statusEl.classList.add('warn'); }
+    else if(filled > 0 && remaining <= Math.ceil(total / 3)){ statusEl.textContent = 'Ослаблен: −2 к проверкам действий и спасброскам, на которые влияет состояние; действует после неослабленных; передвигается как обременённое; на БЗ не влияет напрямую'; statusEl.classList.add('warn'); }
     else if(remaining < total){ statusEl.textContent = 'Ранен'; }
     else{ statusEl.textContent = 'Здоров'; }
   }
