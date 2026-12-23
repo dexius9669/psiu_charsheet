@@ -22,7 +22,7 @@
     --line-strong: rgba(255,255,255,.35);
     --line: rgba(255,255,255,.15);
     --muted: rgba(255,255,255,.62);
-    --muted-soft: rgba(255,255,255,.38);
+    --muted-soft: rgba(255,255,255,.55);
 
     --font-title: 'Gentium Book Plus', 'Aladin', 'Times New Roman', Times, serif;
     --font-head: 'Gentium Book Plus', 'Times New Roman', Times, serif;
@@ -148,7 +148,6 @@
     caret-color: var(--wutc-link-hover);
   }
   input[type=text]:focus, input[type=number]:focus, textarea:focus, select:focus{
-    outline:none;
     border-color: var(--wutc-link-hover);
   }
   input[type=number]{ width: 3.5rem; text-align:center; -moz-appearance:textfield; appearance:textfield; }
@@ -273,7 +272,7 @@
 
   .traits-list .equip-line span{ font-family: var(--font-head); font-size:.85rem; }
 
-  /* ---------- строки Черерт ---------- */
+  /* ---------- строки черт ---------- */
   .trait-row{ margin-bottom:.3rem; }
   .trait-row > .field-label{ flex:0 0 auto; min-width:8.5rem; margin:0; }
   .trait-row .field{ flex:0 0 auto; min-width:0; }
@@ -347,7 +346,8 @@
     .quickref b{ color:#164; }
     .quickref span em{ color:#111; }
     .pip-config{ color:#444; }
-    label.field-label, .name-row label, .hint{ color:#555; }
+    label.field-label, .name-row label, .hint, .check-line{ color:#555; }
+    ::placeholder{ color:#666; }
     input[type=text], input[type=number], select, textarea{ color:#111; border-bottom-color:#888; }
     textarea{ background-image: linear-gradient(#ddd 1px, transparent 1px); font-size:11px; }
     table.eq-table th{ color:#164; border-bottom-color:#666; }
@@ -427,44 +427,63 @@
   <!-- ЧЕРТЫ -->
   <div class="section">
     <div class="section-title">Черты</div>
-    <p class="hint">Значение каждой Черты — бросок 2к6: 2 — крайне низкое · 3–4 — низкое · 5–9 — обычное · 10–11 — высокое · 12 — выдающееся. Естественный предел — 12; возраст и тренировки меняют текущее значение, особые эффекты могут выйти за предел.</p>
+    <p class="hint" id="traitsHint">Значение каждой Черты — бросок 2к6: 2 — крайне низкое · 3–4 — низкое · 5–9 — обычное · 10–11 — высокое · 12 — выдающееся. Естественный предел — 12; возраст и тренировки меняют текущее значение, особые эффекты могут выйти за предел.</p>
     <div class="panel">
       <div class="inline-row trait-row">
-        <label class="field-label">Сила</label>
-        <div class="field"><label class="field-label">Значение</label><input type="number" name="str_value" min="2" max="12" step="1" placeholder="2к6"></div>
-        <div class="field"><label class="field-label">Текущее</label><input type="number" name="str_current" min="2" step="1" placeholder="с учётом потери"></div>
+        <label class="field-label" id="trait-str">Сила</label>
+        <div class="field"><label class="field-label" id="str_value-label" for="str_value">Значение</label><input id="str_value" type="number" name="str_value" min="2" max="12" step="1" placeholder="2к6" aria-labelledby="trait-str str_value-label" aria-describedby="traitsHint"></div>
+        <div class="field"><label class="field-label" id="str_current-label" for="str_current">Текущее</label><input id="str_current" type="number" name="str_current" min="2" step="1" placeholder="с учётом потери" aria-labelledby="trait-str str_current-label"></div>
       </div>
       <div class="inline-row trait-row">
-        <label class="field-label">Ловкость</label>
-        <div class="field"><label class="field-label">Значение</label><input type="number" name="agi_value" min="2" max="12" step="1" placeholder="2к6"></div>
-        <div class="field"><label class="field-label">Текущее</label><input type="number" name="agi_current" min="2" step="1" placeholder="с учётом потери"></div>
+        <label class="field-label" id="trait-agi">Ловкость</label>
+        <div class="field"><label class="field-label" id="agi_value-label" for="agi_value">Значение</label><input id="agi_value" type="number" name="agi_value" min="2" max="12" step="1" placeholder="2к6" aria-labelledby="trait-agi agi_value-label" aria-describedby="traitsHint"></div>
+        <div class="field"><label class="field-label" id="agi_current-label" for="agi_current">Текущее</label><input id="agi_current" type="number" name="agi_current" min="2" step="1" placeholder="с учётом потери" aria-labelledby="trait-agi agi_current-label"></div>
       </div>
       <div class="inline-row trait-row">
-        <label class="field-label">Здоровье</label>
-        <div class="field"><label class="field-label">Значение</label><input type="number" name="health_value" min="2" max="12" step="1" placeholder="2к6"></div>
-        <div class="field"><label class="field-label">Текущее</label><input type="number" name="health_current" min="2" step="1" placeholder="с учётом потери"></div>
+        <label class="field-label" id="trait-health">Здоровье</label>
+        <div class="field"><label class="field-label" id="health_value-label" for="health_value">Значение</label><input id="health_value" type="number" name="health_value" min="2" max="12" step="1" placeholder="2к6" aria-labelledby="trait-health health_value-label" aria-describedby="traitsHint"></div>
+        <div class="field"><label class="field-label" id="health_current-label" for="health_current">Текущее</label><input id="health_current" type="number" name="health_current" min="2" step="1" placeholder="с учётом потери" aria-labelledby="trait-health health_current-label"></div>
       </div>
       <div class="inline-row trait-row">
-        <label class="field-label">Ум</label>
-        <div class="field"><label class="field-label">Значение</label><input type="number" name="mind_value" min="2" max="12" step="1" placeholder="2к6"></div>
-        <div class="field"><label class="field-label">Текущее</label><input type="number" name="mind_current" min="2" step="1" placeholder="с учётом потери"></div>
+        <label class="field-label" id="trait-mind">Ум</label>
+        <div class="field"><label class="field-label" id="mind_value-label" for="mind_value">Значение</label><input id="mind_value" type="number" name="mind_value" min="2" max="12" step="1" placeholder="2к6" aria-labelledby="trait-mind mind_value-label" aria-describedby="traitsHint"></div>
+        <div class="field"><label class="field-label" id="mind_current-label" for="mind_current">Текущее</label><input id="mind_current" type="number" name="mind_current" min="2" step="1" placeholder="с учётом потери" aria-labelledby="trait-mind mind_current-label"></div>
       </div>
       <div class="inline-row trait-row">
-        <label class="field-label">Проницательность</label>
-        <div class="field"><label class="field-label">Значение</label><input type="number" name="insight_value" min="2" max="12" step="1" placeholder="2к6"></div>
-        <div class="field"><label class="field-label">Текущее</label><input type="number" name="insight_current" min="2" step="1" placeholder="с учётом потери"></div>
+        <label class="field-label" id="trait-insight">Проницательность</label>
+        <div class="field"><label class="field-label" id="insight_value-label" for="insight_value">Значение</label><input id="insight_value" type="number" name="insight_value" min="2" max="12" step="1" placeholder="2к6" aria-labelledby="trait-insight insight_value-label" aria-describedby="traitsHint"></div>
+        <div class="field"><label class="field-label" id="insight_current-label" for="insight_current">Текущее</label><input id="insight_current" type="number" name="insight_current" min="2" step="1" placeholder="с учётом потери" aria-labelledby="trait-insight insight_current-label"></div>
       </div>
       <div class="inline-row trait-row">
-        <label class="field-label">Храбрость</label>
-        <div class="field"><label class="field-label">Значение</label><input type="number" name="courage_value" min="2" max="12" step="1" placeholder="2к6"></div>
-        <div class="field"><label class="field-label">Текущее</label><input type="number" name="courage_current" min="2" step="1" placeholder="с учётом потери"></div>
+        <label class="field-label" id="trait-courage">Храбрость</label>
+        <div class="field"><label class="field-label" id="courage_value-label" for="courage_value">Значение</label><input id="courage_value" type="number" name="courage_value" min="2" max="12" step="1" placeholder="2к6" aria-labelledby="trait-courage courage_value-label" aria-describedby="traitsHint"></div>
+        <div class="field"><label class="field-label" id="courage_current-label" for="courage_current">Текущее</label><input id="courage_current" type="number" name="courage_current" min="2" step="1" placeholder="с учётом потери" aria-labelledby="trait-courage courage_current-label"></div>
       </div>
       <div class="inline-row trait-row">
-        <label class="field-label">Внешность</label>
-        <div class="field"><label class="field-label">Значение</label><input type="number" name="looks_value" min="2" max="12" step="1" placeholder="2к6"></div>
-        <div class="field"><label class="field-label">Текущее</label><input type="number" name="looks_current" min="2" step="1" placeholder="с учётом потери"></div>
+        <label class="field-label" id="trait-looks">Внешность</label>
+        <div class="field"><label class="field-label" id="looks_value-label" for="looks_value">Значение</label><input id="looks_value" type="number" name="looks_value" min="2" max="12" step="1" placeholder="2к6" aria-labelledby="trait-looks looks_value-label" aria-describedby="traitsHint"></div>
+        <div class="field"><label class="field-label" id="looks_current-label" for="looks_current">Текущее</label><input id="looks_current" type="number" name="looks_current" min="2" step="1" placeholder="с учётом потери" aria-labelledby="trait-looks looks_current-label"></div>
       </div>
     </div>
+  </div>
+
+  <!-- ПРОИСХОЖДЕНИЕ И ВОЗРАСТ -->
+  <div class="section">
+    <div class="section-title">Происхождение и возраст</div>
+    <div class="panel">
+      <div class="grid-2">
+        <div class="field"><label class="field-label" for="origin">Происхождение</label>
+          <select id="origin" name="origin"><option value="" selected>Выберите</option><option value="Бедное">Бедное</option><option value="Простонародное">Простонародное</option><option value="Состоятельное">Состоятельное</option><option value="Знатное">Знатное</option></select>
+        </div>
+        <div class="field"><label class="field-label" for="age">Возраст</label><input id="age" name="age" type="number" min="20" step="1" placeholder="2к6+18"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label class="field-label" for="education">Срок образования (месяцы)</label><input id="education" name="education" type="number" min="0" step="1" placeholder="по происхождению и возрасту"></div>
+        <label class="check-line"><input type="checkbox" name="ageDoubled"> Возраст удвоен (один раз, до выбора образования)</label>
+      </div>
+    </div>
+    <p class="hint">Срок начального образования: Бедное — 48 месяцев · Простонародное — 60 · Состоятельное — 84 · Знатное — 108. Прибавка к сроку по итоговому возрасту: 20–29 — · 30–39 — +12 месяцев · 40–49 — +24 месяца и потеря 1 физической Черты · 50–59 — +36 месяцев и потеря 2 · 60–69 — +48 месяцев и потеря 3.</p>
+    <p class="hint">Потерю физических черт распределите между Силой, Ловкостью и Здоровьем; ниже 2 Черта не опускается, остаток пропадает. Отразите потери в полях «Текущее» секции «Черты». При удвоении возраста сделайте одну проверку наследства (Приложение III) и запишите итоговый (удвоенный) возраст — прибавку к образованию и потерю черт считайте по нему.</p>
   </div>
 
   <div class="section">
@@ -486,13 +505,13 @@
           <span>Получено ран</span>
           <div class="pip-row" id="woundPips"></div>
         </div>
-        <div class="field"><label class="field-label" for="woundMax">Максимум ран</label><input id="woundMax" name="woundMax" type="number" min="2" max="5" value="3"></div>
+        <div class="field"><label class="field-label" for="woundMax">Максимум ран</label><input id="woundMax" name="woundMax" type="number" min="1" max="5" value="3"></div>
         <div class="field"><label for="tier" class="field-label">Категория Силы</label>
           <select name="tier" id="tier"><option value="" selected>Выберите</option><option value="Слабый">Слабый</option><option value="Средний">Средний</option><option value="Сильный">Сильный</option></select>
         </div>
-        <p class="hint" style="margin:2px 0 0;">Сила 2–4 — Слабый · 5–9 — Средний · 10 и больше — Сильный. Слабый носит только лёгкое снаряжение, Средний — лёгкое и среднее, Сильный — любое; при превышении ограничения −1 к броску атаки.</p>
+        <p class="hint" style="margin:2px 0 0;">Сила 2–4 — Слабый · 5–9 — Средний · 10 и больше — Сильный. Допустимое снаряжение: Слабый — лёгкое, Средний — лёгкое и среднее, Сильный — любое. Оружие сверх допустимой категории: −1 к броску атаки за каждую категорию сверх. Доспех сверх категории сохраняет защиту, но персонаж обременён (−2 к действиям, требующим движения); щит сверх категории не даёт БЗ, пока персонаж маневрирует в бою.</p>
         <div class="status-line" id="woundStatus">Здоров</div>
-        <p class="hint" style="margin:2px 0 0;">Предел ранений = ceil((6×Сила + 4×Здоровье + 3×Ловкость) / 36), при создании не меньше двух. После создания предел не меняется; один раз можно повысить его с 2 до 3, если сумма тех же Черерт ≥ 73.</p>
+        <p class="hint" style="margin:2px 0 0;">Предел ранений = ceil((6×Сила + 4×Здоровье + 3×Ловкость) / 36), при создании не меньше двух. Изменения Черт на предел не влияют — кроме одного случая: развивая физические Черты, один раз повысить предел с 2 до 3 (сумма ≥ 73). Воздействия могут снижать предел; при снижении до нуля персонаж погибает.</p>
       </div>
     </div>
     <div>
@@ -767,7 +786,7 @@
 
   function buildWoundPips(){
     const field = document.getElementById('woundMax');
-    field.value = clampRange(field.value, DEFAULTS.woundMax, 2, 5);
+    field.value = clampRange(field.value, DEFAULTS.woundMax, 1, 5);
     buildPips('woundPips', Number(field.value), 'wound', updateWoundStatus);
   }
 
