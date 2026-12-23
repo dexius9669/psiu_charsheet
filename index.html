@@ -639,7 +639,7 @@
       <div class="grid-2" style="margin-top:1rem;"><div class="field"><label class="field-label" for="rations">Рационы</label><input id="rations" name="rations" type="number" min="0" step="1"></div><div class="field"><label class="field-label" for="water">Вода (бурдюки)</label><input id="water" name="water" type="number" min="0" step="1"></div></div>
       <div class="status-line" id="loadCapacity"></div>
       <div class="status-line" id="loadStatus"></div>
-      <p class="hint" style="margin:8px 0 0;">Нагрузка: 14 минус модификатор доспеха и щита; надетое и удерживаемое не считается; 250 монет — один предмет (считаются автоматически). Больше — обременение, вдвое больше — перегрузка.</p>
+      <p class="hint" style="margin:8px 0 0;">Вместимость = Сила + 4 (текущее значение Силы). Надетые и переносимые доспех и щит входят в Нагрузку: лёгкий 1, средний 2, тяжёлый 3, сверхтяжёлый 4; баклер или щит 1, тяжёлый щит 2. Обычная надетая одежда, используемый рюкзак или сумка и одно выбранное основное оружие в Нагрузку не входят; запасное оружие, боеприпасы, комплекты метательного оружия и прочий груз учитывают отдельно. Основное оружие можно сменить при спокойном переоснащении; содержимое ёмкостей учитывается отдельно, если не входит в стандартный комплект. Каждые полные или неполные 200 монет независимо от металла — один предмет (считаются автоматически). Человеку в сутки нужны один дневной рацион и один бурдюк воды: каждые полные или неполные 7 дневных рационов — один предмет, полный или частично наполненный бурдюк — один предмет (считаются автоматически); до шести пустых сложенных бурдюков занимают один предмет — пустые бурдюки учитывайте в предметном снаряжении, поле «Вода» считает наполненные. Обременение — груз больше вместимости, но меньше удвоенной: скорость ½. Перегрузка — удвоенная вместимость и больше: скорость ¼, бег невозможен. Применяется наиболее строгое ограничение скорости от Нагрузки и состояния Персонажа; дробные значения скорости сохраняются.</p>
     </div>
   </div>
 
@@ -647,7 +647,7 @@
   <div class="section" id="mountsSection">
     <button type="button" class="section-title role-toggle" aria-expanded="false" aria-controls="mounts">Вьючные и ездовые животные</button>
     <div id="mounts">
-      <p class="hint">С всадником лимит уменьшается на модификаторы доспеха и щита из листа. Одежда, седло и узда уже учтены. Доспех и щит, взятые как груз, занимают столько слотов, сколько дают защиты. Каждые 250 монет занимают один слот.</p>
+      <p class="hint">С всадником лимит уменьшается на модификаторы доспеха и щита из листа. Одежда, седло и узда уже учтены. Доспех и щит, взятые как груз, занимают столько слотов, сколько дают защиты. Каждые полные или неполные 200 монет независимо от металла занимают один слот.</p>
       <div class="mount-options no-print" role="group" aria-label="Выбор животных"></div>
       <div id="mountCards"></div>
       <template id="mountCardTemplate">
@@ -740,8 +740,11 @@
     woundMax: 3,
     exhMax: 4
   };
-  const BASE_CAPACITY = 14;
+
   const TRAIT_LINES = 4;
+  // Защита DOM: сетка снаряжения не растёт от аномальных значений Силы;
+  // предметы сверх отрисованной сетки хранятся как «вне листа».
+  const MAX_RENDERED_CAPACITY = 50;
   const MOUNT_TYPES = [
     { key: 'pony', label: 'Мул / пони', pack: 18, ridden: 8 },
     { key: 'draft', label: 'Лошадь (тягловая)', pack: 24, ridden: 14 },
@@ -855,9 +858,16 @@
     }
   }
 
-  function coinCount(name){
-    const amount = Number(document.getElementById(name).value);
-    return Number.isSafeInteger(amount) && amount > 0 ? amount : 0;
+  function rawCount(name){
+    const el = document.getElementById(name);
+    if(!el) return 0;
+    const n = Number(el.value);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function countField(name){
+    // Полные или неполные единицы считаем вверх; невалидный ввод — ноль.
+    return Math.ceil(rawCount(name));
   }
 
   function modifierValue(name){
@@ -867,8 +877,21 @@
     return isFinite(n) ? Math.max(0, n) : 0;
   }
 
+  // Вместимость = Сила + 4 (текущее значение Силы). Без корректной Силы
+  // (пусто, нецелое или ниже минимума поля) вместимость не рассчитывается:
+  // сетка снаряжения очищается, значения сохраняются как внелистный груз
+  // и восстанавливаются при указании Силы.
+  function currentStrength(){
+    const el = document.getElementById('str_current');
+    if(!el) return null;
+    const n = Number(el.value);
+    if(!Number.isInteger(n) || n < 2) return null;
+    return n;
+  }
+
   function currentCapacity(){
-    return Math.max(0, BASE_CAPACITY - modifierValue('armorPhys') - modifierValue('shieldPhys'));
+    const str = currentStrength();
+    return str === null ? null : str + 4;
   }
 
   function buildMounts(){
@@ -936,7 +959,7 @@
       mount.capacityEl.textContent = mount.rider.checked
         ? 'Лимит с всадником: ' + capacity + ' (' + mount.type.ridden + ' − доспех и щит ' + riderGear + ')'
         : 'Лимит без всадника: ' + capacity;
-      const coinItems = Math.floor(coinCount(mount.coins.id) / 250);
+      const coinItems = Math.ceil(rawCount(mount.coins.id) / 200);
       const total = filled.filter(Boolean).length + coinItems;
       const notes = coinItems ? ' (монеты: ' + coinItems + ')' : '';
       updateLoadStatus(mount.status, total, capacity, notes);
@@ -944,7 +967,25 @@
   }
 
   function renderEquip(capacity, values){
-    const total = capacity * 2;
+    if(capacity === null){
+      // Без Силы сетка не рисуется; занятые слоты уходят в «вне листа»
+      // и вернутся, когда Сила будет указана.
+      document.querySelectorAll('#equipList input, #equipExtraList input').forEach(function(input, i){
+        if(input.value.trim()) equipOverflow[i] = input.value;
+      });
+      if(values){
+        Object.keys(values).forEach(function(key){
+          const i = parseInt(key, 10);
+          if(values[i] !== undefined && String(values[i]).trim()) equipOverflow[i] = values[i];
+        });
+      }
+      document.getElementById('equipList').innerHTML = '';
+      document.getElementById('equipExtraList').innerHTML = '';
+      renderedCapacity = null;
+      return;
+    }
+    const shown = Math.min(capacity, MAX_RENDERED_CAPACITY);
+    const total = shown * 2;
     if(!values){
       values = [];
       document.querySelectorAll('#equipList input, #equipExtraList input').forEach(function(input, i){
@@ -956,9 +997,9 @@
       });
     }
 
-    const rows = Math.max(1, Math.ceil(capacity / 2));
-    buildLines('equipList', capacity, '', 'equip', 1);
-    buildLines('equipExtraList', capacity, '', 'equip', capacity + 1);
+    const rows = Math.max(1, Math.ceil(shown / 2));
+    buildLines('equipList', shown, '', 'equip', 1);
+    buildLines('equipExtraList', shown, '', 'equip', shown + 1);
     ['equipList', 'equipExtraList'].forEach(function(id){
       document.getElementById(id).style.setProperty('--equip-rows', rows);
     });
@@ -979,6 +1020,7 @@
 
   function updateLoad(){
     const capacity = currentCapacity();
+    const strength = currentStrength();
     if(capacity !== renderedCapacity) renderEquip(capacity);
 
     const cells = Array.from(document.querySelectorAll('#equipList input, #equipExtraList input'))
@@ -986,30 +1028,53 @@
 
     const overflowCount = Object.keys(equipOverflow).filter(function(key){
       const v = equipOverflow[key];
-      return v && v.trim().length > 0;
+      return v && String(v).trim().length > 0;
     }).length;
 
-    const gold = coinCount('gold');
-    const silver = coinCount('silver');
-    const bronze = coinCount('bronze');
-    const coinItems = Math.floor((gold + silver + bronze) / 250);
+    // Монеты одного носильщика считают вместе: предметы — по сырой сумме,
+    // округление вверх только раз в 200 монет, а не на каждом металле.
+    const gold = rawCount('gold');
+    const silver = rawCount('silver');
+    const bronze = rawCount('bronze');
+    // Каждые полные или неполные 200 монет независимо от металла = 1 предмет.
+    const coinItems = Math.ceil((gold + silver + bronze) / 200);
     const silverValue = (gold * 100 + silver + bronze / 100).toLocaleString('ru-RU');
     document.getElementById('coinValue').textContent = 'Стоимость в серебре: ' + silverValue;
 
-    const total = cells + overflowCount + coinItems;
+    // Рационы: каждые полные или неполные 7 дневных = 1 предмет.
+    // Бурдюк (полный или частичный) = 1 предмет.
+    const rationItems = Math.ceil(countField('rations') / 7);
+    const waterItems = countField('water');
+    const supplyItems = rationItems + waterItems;
 
+    // Надетые и переносимые доспех и щит входят в Нагрузку.
     const armor = modifierValue('armorPhys');
     const shield = modifierValue('shieldPhys');
     const unhelmed = document.getElementById('noHelm').checked;
     const defense = armor + shield - (armor >= 3 && unhelmed ? 1 : 0);
     document.getElementById('defenseTotal').textContent = 'Физическая защита с применимым щитом: 2к6 + ' + defense + ', успех на 9+';
     const capEl = document.getElementById('loadCapacity');
-    capEl.textContent = (armor || shield)
-      ? 'Доступно: ' + capacity + ' предметов (14 − доспех ' + armor + ' − щит ' + shield + ')'
-      : 'Доступно: ' + capacity + ' предметов';
+    capEl.textContent = capacity === null
+      ? 'Вместимость не рассчитана: укажите корректное текущее значение Силы — целое число 2 и выше (Вместимость = Сила + 4)'
+      : 'Вместимость: ' + capacity + ' предметов (Сила ' + strength + ' + 4)';
+
+    const total = cells + overflowCount + coinItems + armor + shield + supplyItems;
 
     const statusEl = document.getElementById('loadStatus');
+    if(capacity === null){
+      // Сила не указана: сообщаем, где сохранённые предметы, а не прячем их.
+      statusEl.classList.remove('warn');
+      statusEl.textContent = overflowCount
+        ? 'Вне листа: сохранено ' + overflowCount + ' — укажите корректное значение Силы'
+        : '';
+      return;
+    }
+    const gear = [];
+    if(armor) gear.push('доспех ' + armor);
+    if(shield) gear.push('щит ' + shield);
     const notes = (coinItems ? ' (монеты: ' + coinItems + ')' : '') +
+      (gear.length ? ' · ' + gear.join(' + ') : '') +
+      (supplyItems ? ' · припасы: ' + supplyItems : '') +
       (overflowCount ? ' · вне листа: ' + overflowCount : '');
 
     updateLoadStatus(statusEl, total, capacity, notes);
@@ -1017,11 +1082,16 @@
 
   function updateLoadStatus(statusEl, total, capacity, notes){
     statusEl.classList.remove('warn');
-    if(capacity > 0 && total >= capacity * 2){
-      statusEl.textContent = 'Перегрузка: занято ' + total + ' из ' + capacity + notes + ' — изнурён при любом длительном движении';
+    if(capacity === null){
+      // Ветви без Силы обрабатывает updateLoad (уведомление «вне листа»).
+      statusEl.textContent = '';
+      return;
+    }
+    if(total >= capacity * 2){
+      statusEl.textContent = 'Перегрузка: занято ' + total + ' из ' + capacity + notes + ' — скорость ¼, бег невозможен';
       statusEl.classList.add('warn');
     } else if(total > capacity){
-      statusEl.textContent = 'Обременение: занято ' + total + ' из ' + capacity + notes + ' — медлителен, рискует упасть';
+      statusEl.textContent = 'Обременение: занято ' + total + ' из ' + capacity + notes + ' — скорость ½';
       statusEl.classList.add('warn');
     } else {
       statusEl.textContent = 'Занято ' + total + ' из ' + capacity + notes + ' · свободно ' + (capacity - total);
