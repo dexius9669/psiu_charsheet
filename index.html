@@ -190,8 +190,6 @@
   .inline-row{ display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; margin-bottom:.5rem; }
   .inline-row label.field-label{ margin:0; }
   .inline-row .field{ flex:1; min-width:140px; margin-bottom:0; }
-  .inline-row .mod-field{ flex:0 0 4.6rem; min-width:4.6rem; }
-  .inline-row .mod-field input{ text-align:center; }
 
   .check-line{
     display:flex; align-items:center; gap:.4rem;
@@ -492,11 +490,11 @@
     <div class="panel">
       <div class="field">
         <label class="field-label" for="professions">Освоенные профессии и умения</label>
-        <textarea id="professions" name="professions" rows="3" placeholder="профессии · умения · специализации — по одной в строке…"></textarea>
+        <textarea id="professions" name="professions" class="grow" rows="3" placeholder="профессии · умения · специализации — по одной в строке…"></textarea>
       </div>
       <div class="field">
         <label class="field-label" for="incompleteTraining">Незавершённое обучение</label>
-        <textarea id="incompleteTraining" name="incompleteTraining" rows="2" placeholder="что изучается · сколько срока уже пройдено…"></textarea>
+        <textarea id="incompleteTraining" name="incompleteTraining" class="grow" rows="2" placeholder="что изучается · сколько срока уже пройдено…"></textarea>
       </div>
     </div>
     <p class="hint">Профессии, курсы и занятия перечислены в Приложении IV; игроки могут предлагать свои. Профессия — набор связанных знаний и умений, умение — отдельная область подготовки, занятие — узкая подготовка или ремесло, специализация — углублённое освоение (числовых прибавок сама по себе не даёт). Каждая профессия, включая первую, занимает указанный в справочнике срок; входящие в неё знания и умения отдельно не оплачиваются. Неиспользованное время образования пропадает.</p>
@@ -574,28 +572,12 @@
         </tbody>
       </table>
       <button type="button" id="addWeaponRow" class="add-weapon-row secondary no-print">Добавить строку</button>
-      <div class="grid-2" style="margin-top:8px;">
-        <div class="field">
-          <label class="field-label">Владение оружием: ближний бой</label>
-          <div class="inline-row">
-            <div class="field"><input type="text" name="specMelee" placeholder="клинки, дробящее, древковое"></div>
-            <div class="field mod-field">
-              <label class="field-label">+1</label>
-              <input type="text" name="specMeleeMod" placeholder="+1">
-            </div>
-          </div>
-        </div>
-        <div class="field">
-          <label class="field-label">Владение оружием: дальний бой</label>
-          <div class="inline-row">
-            <div class="field"><input type="text" name="specRanged" placeholder="луки, арбалеты, метательное"></div>
-            <div class="field mod-field">
-              <label class="field-label">+1</label>
-              <input type="text" name="specRangedMod" placeholder="+1">
-            </div>
-          </div>
-        </div>
+      <div class="field">
+        <label class="field-label" for="weaponsMastered">Освоенное оружие</label>
+        <textarea id="weaponsMastered" name="weaponsMastered" class="grow" rows="3" placeholder="освоенное оружие — по одному в строке…"></textarea>
       </div>
+      <p class="hint">При атаке освоенным оружием Персонаж получает +1 к броску атаки. Без подготовки поправка равна −1, после половины назначенного курса — 0; повторный курс по тому же оружию прибавку не увеличивает. Сроки подготовки — в статье «Владение оружием» (Приложение IV книги).</p>
+      <p class="hint">† — тяжёлое оружие, * — лёгкое; оружие без обозначения относится к средней категории. Тяжёлое оружие, все луки и арбалеты требуют двух рук. Оружие сверх допустимой категории Силы даёт −1 к броску атаки за каждую категорию сверх (см. «Категорию Силы»). Цены и доступность оружия — в таблице снаряжения книги.</p>
     </div>
   </div>
 
@@ -1185,14 +1167,18 @@
     updateMountLoads(mounts);
 
     // «Свойство» в оружии: textarea сам подстраивает высоту под текст,
-    // чтобы длинная строка переносилась, а не уезжала влево.
+    // чтобы длинная строка переносилась, а не уезжала влево. Класс .grow
+    // — списочные поля (профессии, обучение, освоенное оружие): та же
+    // авторазвёртка при вводе и перед печатью, чтобы длинный список не
+    // обрезался в PDF.
+    const AUTOSIZE_SELECTOR = '.sheet textarea.spec, .sheet textarea.grow';
     function autosizeSpec(t){ t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
-    document.querySelectorAll('.sheet textarea.spec').forEach(function(t){
+    document.querySelectorAll(AUTOSIZE_SELECTOR).forEach(function(t){
       t.addEventListener('input', function(){ autosizeSpec(t); });
       autosizeSpec(t);
     });
     window.addEventListener('beforeprint', function(){
-      document.querySelectorAll('.sheet textarea.spec').forEach(autosizeSpec);
+      document.querySelectorAll(AUTOSIZE_SELECTOR).forEach(autosizeSpec);
     });
 
     function addWeaponRow(){
@@ -1243,7 +1229,7 @@
       document.querySelectorAll('.sheet textarea').forEach(t=>{
         t.value='';
       });
-      document.querySelectorAll('.sheet textarea.spec').forEach(autosizeSpec);
+      document.querySelectorAll(AUTOSIZE_SELECTOR).forEach(autosizeSpec);
       document.querySelectorAll('.sheet input[type=checkbox]').forEach(c=>c.checked=false);
       document.querySelectorAll('.sheet input[type=number]').forEach(function(n){
         if(n.id === 'exhMax') return;
